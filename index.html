@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>กลไกขับเคลื่อนนวัตกรรมทางสังคมเพื่อโรงเรียนยั่งยืน</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Earthy Academia -->
+    <!-- Application Structure Plan: The application is structured as a narrative journey to guide the user through the research project, rather than following the linear academic report format. It starts with a high-level vision (Hero), presents the core problem (The Challenge), details the methodology in an interactive, digestible format (Four-Phase Journey), visualizes the conceptual output (The Developed Model), and summarizes the value proposition (Expected Impact). A new "Innovation Generator" section is added to provide a practical, LLM-powered tool for applying the report's concepts. Another new feature, a text-to-speech function, is integrated into the Hero, Challenge, and Impact sections to improve accessibility and engagement. This thematic, interactive flow is chosen for usability, breaking down complex information into engaging, explorable sections to maximize user understanding and retention. -->
+    <!-- Visualization & Content Choices: 
+        - The Challenge: Goal: Inform/Compare. Method: Info cards with icons and text. Interaction: Subtle hover animation. Justification: More engaging and scannable than a paragraph of text for highlighting key issues.
+        - Four-Phase Journey: Goal: Organize/Explain Process. Method: Interactive tabs built with HTML/CSS. Interaction: Click to reveal detailed content for each phase. Justification: Breaks down the dense methodology into a user-controlled, step-by-step exploration, preventing information overload.
+        - Participants Chart: Goal: Compare. Method: A simple bar chart using Chart.js. Interaction: Tooltips on hover. Justification: Visually represents the scale of participation in Phase 2, making the numbers more tangible.
+        - The Developed Model: Goal: Organize/Explain Concept. Method: A flowchart diagram using styled HTML divs. Interaction: Hover tooltips on key components. Justification: Makes the abstract concept of the "driving mechanism" concrete and easy to grasp visually.
+        - Expected Impact: Goal: Inform/Summarize. Method: A grid of styled cards with icons. Interaction: Hover animation. Justification: A visually appealing and memorable way to summarize the project's key outcomes.
+        - Innovation Generator: Goal: Engage/Create. Method: Text input, buttons, and dynamically generated text using the Gemini API. Interaction: User types a problem, clicks a button, and the LLM provides ideas and project plans. Justification: This new feature bridges the gap between the theoretical report and practical application, directly addressing the report's goal of fostering innovation.
+        - Text-to-Speech (TTS) for sections: Goal: Accessibility/Engagement. Method: A 'Read Aloud' button, audio generation via Gemini API (TTS), and a loading indicator. Interaction: User clicks the button to hear the section's text. Justification: Provides an auditory way to consume the report's content, making it more accessible and engaging for a wider audience.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #FDFBF8;
+            color: #4A4441;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        .tab-button.active {
+            background-color: #5A8A89;
+            color: #FFFFFF;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+        .content-card {
+            transition: all 0.3s ease-in-out;
+            border-color: #EAE5E1;
+        }
+        .content-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+            border-color: #B88A76;
+        }
+        .flowchart-box {
+            transition: all 0.3s ease;
+            border: 2px solid #D1C7C1;
+        }
+        .flowchart-box:hover {
+            background-color: #F7F4F1;
+            border-color: #5A8A89;
+            transform: scale(1.05);
+        }
+        .tooltip {
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .has-tooltip:hover .tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
+        .btn-primary {
+            background-color: #B88A76;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 9999px;
+            font-weight: 600;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+        }
+        .btn-primary:hover {
+            background-color: #A37C6A;
+            transform: translateY(-1px);
+        }
+        .loading-dots {
+            display: inline-block;
+            text-align: center;
+        }
+        .loading-dots::after {
+            content: ' .';
+            animation: dot-animation 1s steps(5, end) infinite;
+        }
+        @keyframes dot-animation {
+            0%, 20% { content: ' .'; }
+            40% { content: ' ..'; }
+            60% { content: ' ...'; }
+            80%, 100% { content: ' ...'; }
+        }
+        .tts-button {
+            background-color: #5A8A89;
+            color: white;
+            border-radius: 9999px;
+            width: 40px;
+            height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+        }
+        .tts-button:hover {
+            background-color: #4A7A79;
+            transform: scale(1.1);
+        }
+        .tts-loading-indicator {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+
+        <!-- Hero Section -->
+        <header class="text-center py-16 md:py-24">
+            <div class="flex flex-row justify-center items-center gap-4 mb-4">
+                <h1 class="text-4xl md:text-5xl font-bold text-[#5A8A89]">การพัฒนากลไกขับเคลื่อนนวัตกรรมทางสังคม</h1>
+                <button id="tts-hero" class="tts-button">
+                    <span id="tts-icon-hero">🔊</span>
+                    <span id="tts-loader-hero" class="tts-loading-indicator hidden"></span>
+                </button>
+            </div>
+            <p class="text-xl md:text-2xl text-[#B88A76] font-light mb-6">เพื่อโรงเรียนที่ยั่งยืนในภาคตะวันออกเฉียงเหนือของประเทศไทย</p>
+            <p id="hero-text" class="max-w-3xl mx-auto text-lg text-gray-600">
+                โครงการวิจัยนี้มุ่งสร้างกลไกที่ยั่งยืนเพื่อขับเคลื่อนนวัตกรรมทางสังคมในโรงเรียน โดยเสริมสร้างศักยภาพให้นักเรียนและชุมชนเป็นผู้สร้างการเปลี่ยนแปลงในท้องถิ่นของตนเอง
+            </p>
+        </header>
+
+        <!-- The Challenge Section -->
+        <section id="challenge" class="py-12 md:py-16 bg-white rounded-2xl shadow-sm">
+            <div class="max-w-5xl mx-auto px-6">
+                <div class="flex flex-row justify-center items-center gap-4 mb-2">
+                    <h2 class="text-3xl font-bold text-center text-[#4A4441]">ความท้าทายในปัจจุบัน</h2>
+                    <button id="tts-challenge" class="tts-button">
+                        <span id="tts-icon-challenge">🔊</span>
+                        <span id="tts-loader-challenge" class="tts-loading-indicator hidden"></span>
+                    </button>
+                </div>
+                <p id="challenge-text" class="text-center text-gray-600 mb-12 max-w-2xl mx-auto">ภาคตะวันออกเฉียงเหนือของไทยเผชิญกับความท้าทายเชิงโครงสร้างที่ซับซ้อน ซึ่งส่งผลกระทบโดยตรงต่อคุณภาพการศึกษาและการพัฒนาชุมชน</p>
+                <div class="grid md:grid-cols-3 gap-8 text-center">
+                    <div class="p-6 content-card border-t-4 rounded-lg">
+                        <div class="text-5xl mb-4">🤝</div>
+                        <h3 class="text-xl font-bold mb-2">ปัญหาเศรษฐกิจและสังคม</h3>
+                        <p class="text-gray-600">ความเหลื่อมล้ำทางรายได้ หนี้ครัวเรือนสูง และการย้ายถิ่นของแรงงาน ทำให้ชุมชนขาดความเข้มแข็ง</p>
+                    </div>
+                    <div class="p-6 content-card border-t-4 rounded-lg">
+                        <div class="text-5xl mb-4">🎓</div>
+                        <h3 class="text-xl font-bold mb-2">ความเหลื่อมล้ำทางการศึกษา</h3>
+                        <p class="text-gray-600">โรงเรียนขาดแคลนทรัพยากร ครูไม่เพียงพอ และหลักสูตรที่ไม่สอดคล้องกับบริบทท้องถิ่น</p>
+                    </div>
+                    <div class="p-6 content-card border-t-4 rounded-lg">
+                        <div class="text-5xl mb-4">🌱</div>
+                        <h3 class="text-xl font-bold mb-2">ความต้องการความยั่งยืน</h3>
+                        <p class="text-gray-600">ขาดกลไกที่เป็นระบบในการสร้างนวัตกรรมที่ตอบโจทย์และยั่งยืนจากภายในชุมชนเอง</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Four-Phase Journey Section -->
+        <section id="journey" class="py-16 md:py-24">
+            <div class="max-w-6xl mx-auto px-6">
+                <h2 class="text-3xl font-bold text-center text-[#4A4441] mb-4">เส้นทางการวิจัย 4 ระยะ</h2>
+                <p class="text-center text-gray-600 mb-12 max-w-2xl mx-auto">เราใช้ระเบียบวิธีวิจัยแบบผสมผสานที่ครอบคลุม 4 ระยะ เพื่อพัฒนากลไกขับเคลื่อนนวัตกรรมทางสังคมอย่างเป็นระบบและมีส่วนร่วม</p>
+                
+                <div class="flex flex-wrap justify-center gap-2 md:gap-4 mb-8" id="tabs-container">
+                    <button data-tab="phase1" class="tab-button w-full sm:w-auto text-lg font-semibold py-3 px-6 rounded-lg shadow-sm transition-all duration-300 bg-white active">ระยะที่ 1: สังเคราะห์องค์ความรู้</button>
+                    <button data-tab="phase2" class="tab-button w-full sm:w-auto text-lg font-semibold py-3 px-6 rounded-lg shadow-sm transition-all duration-300 bg-white">ระยะที่ 2: พัฒนาตัวแบบ</button>
+                    <button data-tab="phase3" class="tab-button w-full sm:w-auto text-lg font-semibold py-3 px-6 rounded-lg shadow-sm transition-all duration-300 bg-white">ระยะที่ 3: นำร่องและปฏิบัติการ</button>
+                    <button data-tab="phase4" class="tab-button w-full sm:w-auto text-lg font-semibold py-3 px-6 rounded-lg shadow-sm transition-all duration-300 bg-white">ระยะที่ 4: บ่มเพาะนักนวัตกรรม</button>
+                </div>
+
+                <div id="tabs-content" class="bg-white p-8 rounded-2xl shadow-lg min-h-[300px]">
+                    <div id="phase1" class="tab-content">
+                        <h3 class="text-2xl font-bold text-[#5A8A89] mb-4">ระยะที่ 1: สังเคราะห์องค์ความรู้และแนวปฏิบัติที่เป็นเลิศ</h3>
+                        <p class="text-gray-700 mb-4">สร้างฐานความรู้ที่มั่นคงเกี่ยวกับนวัตกรรมทางสังคมในบริบทการศึกษา ผ่านการทบทวนวรรณกรรมอย่างเป็นระบบ การวิเคราะห์กลุ่มผู้มีความสามารถพิเศษ (Known Group) และการศึกษากรณีตัวอย่างจากโรงเรียนที่ประสบความสำเร็จ</p>
+                        <ul class="list-disc list-inside space-y-2 text-gray-600">
+                            <li><strong>ระเบียบวิธี:</strong> Systematic Review, Known Group Analysis, Case Study Research</li>
+                            <li><strong>ผู้มีส่วนร่วม:</strong> นักนวัตกรรมทางสังคม 30 คน, 6 โรงเรียนต้นแบบ</li>
+                            <li><strong>เป้าหมาย:</strong> สร้างองค์ความรู้ที่ครอบคลุมเกี่ยวกับนวัตกรรมทางสังคมเพื่อโรงเรียนที่ยั่งยืน</li>
+                        </ul>
+                    </div>
+                    <div id="phase2" class="tab-content hidden">
+                        <h3 class="text-2xl font-bold text-[#5A8A89] mb-4">ระยะที่ 2: พัฒนาและตรวจสอบตัวแบบเชิงสาเหตุ</h3>
+                        <p class="text-gray-700 mb-4">พัฒนากรอบแนวคิดเชิงทฤษฎีและทดสอบความสัมพันธ์เชิงสาเหตุระหว่างปัจจัยต่างๆ ที่ขับเคลื่อนนวัตกรรมทางสังคมในโรงเรียน โดยใช้ข้อมูลเชิงปริมาณและคุณภาพเพื่อสร้างตัวแบบที่สมบูรณ์</p>
+                         <div class="grid md:grid-cols-2 gap-8">
+                            <div>
+                                <ul class="list-disc list-inside space-y-2 text-gray-600">
+                                    <li><strong>ระเบียบวิธี:</strong> Mixed Methods (SEM และ Connoisseurship)</li>
+                                    <li><strong>ผู้มีส่วนร่วม:</strong> นักเรียน 3,600 คน, ครู 600 คน, ผู้เชี่ยวชาญ 9 ท่าน</li>
+                                    <li><strong>เป้าหมาย:</strong> สร้างและปรับปรุงตัวแบบเชิงสาเหตุที่มีความน่าเชื่อถือและนำไปใช้ได้จริง</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-center mb-2">ผู้มีส่วนร่วมในการวิจัยเชิงปริมาณ</h4>
+                                <div class="chart-container">
+                                    <canvas id="participantsChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="phase3" class="tab-content hidden">
+                        <h3 class="text-2xl font-bold text-[#5A8A89] mb-4">ระยะที่ 3: การวิจัยเชิงปฏิบัติการเพื่อนำร่องตัวแบบ</h3>
+                        <p class="text-gray-700 mb-4">นำตัวแบบที่พัฒนาขึ้นไปทดลองใช้ในโรงเรียนนำร่องผ่านกระบวนการวิจัยเชิงปฏิบัติการแบบมีส่วนร่วม (PAR) โดยให้ผู้บริหาร ครู นักเรียน และชุมชนร่วมกันวางแผน ปฏิบัติ สังเกต และสะท้อนผล</p>
+                        <ul class="list-disc list-inside space-y-2 text-gray-600">
+                            <li><strong>ระเบียบวิธี:</strong> Participatory Action Research (PAR)</li>
+                            <li><strong>ผู้มีส่วนร่วม:</strong> 5 โรงเรียนนำร่อง (ผู้บริหาร 5, ครู 15, นักเรียน 45, ตัวแทนชุมชน 15)</li>
+                            <li><strong>เป้าหมาย:</strong> ทดสอบและวัดผลการเปลี่ยนแปลงที่เกิดจากนวัตกรรมในบริบทจริง</li>
+                        </ul>
+                    </div>
+                    <div id="phase4" class="tab-content hidden">
+                        <h3 class="text-2xl font-bold text-[#5A8A89] mb-4">ระยะที่ 4: บ่มเพาะและเสริมสร้างศักยภาพนักนวัตกรรมรุ่นเยาว์</h3>
+                        <p class="text-gray-700 mb-4">มุ่งเน้นการพัฒนาทักษะและปลูกฝังกรอบความคิดเชิงนวัตกรรมให้กับนักเรียน ผ่านกิจกรรมค่ายพัฒนา การลงมือปฏิบัติจริงในชุมชน และการจัดแสดงผลงานเพื่อสร้างแรงบันดาลใจและขยายผล</p>
+                        <ul class="list-disc list-inside space-y-2 text-gray-600">
+                            <li><strong>ระเบียบวิธี:</strong> Participatory Action Research (PAR)</li>
+                            <li><strong>ผู้มีส่วนร่วม:</strong> นักเรียน 90 คน, ครูพี่เลี้ยง 30 คน จาก 30 โรงเรียน</li>
+                            <li><strong>เป้าหมาย:</strong> วัดผลกระทบของนวัตกรรมนักเรียนต่อความยั่งยืนในมิติเศรษฐกิจ สังคม และสิ่งแวดล้อม</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- The Developed Model Section -->
+        <section id="model" class="py-12 md:py-16 bg-white rounded-2xl shadow-sm">
+            <div class="max-w-5xl mx-auto px-6">
+                <h2 class="text-3xl font-bold text-center text-[#4A4441] mb-4">กลไกขับเคลื่อนนวัตกรรมทางสังคม (ฉบับร่าง)</h2>
+                <p class="text-center text-gray-600 mb-12 max-w-2xl mx-auto">ผลลัพธ์จากการวิจัยนำไปสู่การสร้างตัวแบบกลไกขับเคลื่อนนวัตกรรมทางสังคม ซึ่งประกอบด้วยปัจจัยนำเข้า กระบวนการ และผลลัพธ์ที่เชื่อมโยงกันอย่างเป็นระบบ (วางเมาส์เพื่อดูคำอธิบาย)</p>
+                <div class="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-0 text-center">
+                    <!-- Inputs -->
+                    <div class="relative has-tooltip flowchart-box bg-gray-50 p-6 rounded-lg shadow-md w-full md:w-1/3">
+                        <h3 class="text-xl font-semibold text-[#B88A76]">ปัจจัยนำเข้า</h3>
+                        <p class="text-sm mt-2">ทรัพยากรและเงื่อนไขเริ่มต้น</p>
+                        <div class="tooltip absolute bottom-full mb-2 w-60 p-2 text-sm bg-gray-800 text-white rounded-md shadow-lg">องค์ความรู้, การสนับสนุนจากผู้บริหาร, การมีส่วนร่วมของชุมชน, และนโยบายที่เอื้ออำนวย</div>
+                    </div>
+                    <div class="text-4xl text-gray-400 mx-4">→</div>
+                    <!-- Process -->
+                    <div class="relative has-tooltip flowchart-box bg-gray-50 p-6 rounded-lg shadow-md w-full md:w-1/3">
+                        <h3 class="text-xl font-semibold text-[#5A8A89]">กระบวนการขับเคลื่อน</h3>
+                        <p class="text-sm mt-2">กิจกรรมและแนวทางปฏิบัติ</p>
+                        <div class="tooltip absolute bottom-full mb-2 w-60 p-2 text-sm bg-gray-800 text-white rounded-md shadow-lg">การวิจัยเชิงปฏิบัติการ (PAR), การเรียนรู้ผ่านโครงงาน, การสร้างเครือข่าย, และการพัฒนาภาวะผู้นำ</div>
+                    </div>
+                    <div class="text-4xl text-gray-400 mx-4">→</div>
+                    <!-- Outcomes -->
+                    <div class="relative has-tooltip flowchart-box bg-gray-50 p-6 rounded-lg shadow-md w-full md:w-1/3">
+                        <h3 class="text-xl font-semibold text-[#B88A76]">ผลลัพธ์สู่ความยั่งยืน</h3>
+                        <p class="text-sm mt-2">ผลกระทบที่เกิดขึ้น</p>
+                        <div class="tooltip absolute bottom-full mb-2 w-60 p-2 text-sm bg-gray-800 text-white rounded-md shadow-lg">นวัตกรรมที่แก้ปัญหาได้จริง, นักเรียนที่มีทักษะ, ชุมชนเข้มแข็ง, และโรงเรียนที่ยั่งยืน</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Expected Impact Section -->
+        <section id="impact" class="py-16 md:py-24">
+            <div class="max-w-5xl mx-auto px-6">
+                <div class="flex flex-row justify-center items-center gap-4 mb-2">
+                    <h2 class="text-3xl font-bold text-center text-[#4A4441]">ผลลัพธ์ที่คาดหวัง</h2>
+                    <button id="tts-impact" class="tts-button">
+                        <span id="tts-icon-impact">🔊</span>
+                        <span id="tts-loader-impact" class="tts-loading-indicator hidden"></span>
+                    </button>
+                </div>
+                <p id="impact-text" class="text-center text-gray-600 mb-12 max-w-2xl mx-auto">โครงการวิจัยนี้จะสร้างผลกระทบที่สำคัญและยั่งยืนต่อระบบการศึกษาและชุมชนในภาคตะวันออกเฉียงเหนือ</p>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="p-8 content-card border-l-4 rounded-lg bg-white shadow-md">
+                        <h3 class="text-xl font-bold mb-3 text-[#5A8A89]">ตัวแบบที่ใช้งานได้จริง</h3>
+                        <p class="text-gray-600">สร้างพิมพ์เขียวที่ผ่านการตรวจสอบและนำไปใช้ได้จริงสำหรับโรงเรียนในการขับเคลื่อนนวัตกรรมทางสังคม</p>
+                    </div>
+                    <div class="p-8 content-card border-l-4 rounded-lg bg-white shadow-md">
+                        <h3 class="text-xl font-bold mb-3 text-[#5A8A89]">องค์ความรู้เชิงลึก</h3>
+                        <p class="text-gray-600">มอบชุดความรู้และแนวปฏิบัติที่ดีที่สุดสำหรับนักการศึกษาและผู้กำหนดนโยบาย</p>
+                    </div>
+                    <div class="p-8 content-card border-l-4 rounded-lg bg-white shadow-md">
+                        <h3 class="text-xl font-bold mb-3 text-[#5A8A89]">การเปลี่ยนแปลงสู่การปฏิบัติ</h3>
+                        <p class="text-gray-600">แสดงตัวอย่างที่จับต้องได้ของการนำนโยบายไปสู่การปฏิบัติจริงที่สร้างการเปลี่ยนแปลงในโรงเรียน</p>
+                    </div>
+                    <div class="p-8 content-card border-l-4 rounded-lg bg-white shadow-md">
+                        <h3 class="text-xl font-bold mb-3 text-[#5A8A89]">การบ่มเพาะนักนวัตกรรมรุ่นใหม่</h3>
+                        <p class="text-gray-600">พิสูจน์วิธีการปลูกฝังทักษะและกรอบความคิดให้นักเรียนพร้อมรับมือกับความท้าทายในอนาคต</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Gemini Innovation Generator Section -->
+        <section id="gemini-innovation-tool" class="py-16 md:py-24">
+            <div class="max-w-5xl mx-auto px-6">
+                <h2 class="text-3xl font-bold text-center text-[#B88A76] mb-4">✨ เครื่องมือสร้างนวัตกรรม ✨</h2>
+                <p class="text-center text-gray-600 mb-8 max-w-3xl mx-auto">นำแนวคิดจากรายงานไปใช้จริง! ลองอธิบายปัญหาทางสังคมที่อยากแก้ไขในโรงเรียนของคุณ แล้ว Gemini จะช่วยสร้างสรรค์ไอเดียนวัตกรรมที่ยั่งยืนและร่างแผนการดำเนินงานเบื้องต้นให้คุณ</p>
+                
+                <div class="bg-white p-8 rounded-2xl shadow-lg">
+                    <h3 class="text-2xl font-bold text-[#4A4441] mb-4">1. อธิบายปัญหาของคุณ</h3>
+                    <textarea id="problem-input" class="w-full h-32 p-4 text-gray-700 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-[#5A8A89] mb-4" placeholder="เช่น 'ขยะพลาสติกในโรงเรียนมีจำนวนมากและไม่มีการจัดการที่เป็นระบบ'"></textarea>
+                    
+                    <div class="flex justify-center mb-8">
+                        <button id="generate-ideas-btn" class="btn-primary">
+                            สร้างไอเดียนวัตกรรม ✨
+                        </button>
+                    </div>
+
+                    <div id="ideas-output" class="hidden">
+                        <h3 class="text-2xl font-bold text-[#4A4441] mb-4">2. ไอเดียสำหรับแก้ปัญหา</h3>
+                        <div id="ideas-list" class="space-y-4 text-gray-700"></div>
+                        <div class="flex justify-center mt-6">
+                            <button id="generate-plan-btn" class="btn-primary">
+                                สร้างแผนการดำเนินงานเบื้องต้น ✨
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="plan-output" class="hidden">
+                        <h3 class="text-2xl font-bold text-[#4A4441] my-4">3. แผนการดำเนินงานเบื้องต้น</h3>
+                        <div id="plan-content" class="bg-gray-50 p-6 rounded-lg border border-gray-200 text-gray-700 whitespace-pre-wrap"></div>
+                    </div>
+
+                    <div id="loading-indicator" class="hidden text-center text-gray-500 mt-4">
+                        กำลังสร้างสรรค์ไอเดีย
+                        <span class="loading-dots"></span>
+                    </div>
+                    <div id="error-message" class="hidden text-center text-red-500 mt-4">
+                        เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่อีกครั้ง
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <footer class="bg-gray-800 text-white mt-16">
+        <div class="container mx-auto py-6 px-8 text-center">
+            <p>&copy; 2024 โครงการวิจัยการพัฒนากลไกขับเคลื่อนนวัตกรรมทางสังคม</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const tabsContainer = document.getElementById('tabs-container');
+            const tabsContent = document.getElementById('tabs-content');
+            let participantsChart = null;
+
+            tabsContainer.addEventListener('click', function (event) {
+                if (event.target.classList.contains('tab-button')) {
+                    const tabId = event.target.dataset.tab;
+
+                    tabsContainer.querySelectorAll('.tab-button').forEach(button => button.classList.remove('active'));
+                    tabsContent.querySelectorAll('.tab-content').forEach(content => content.classList.add('hidden'));
+
+                    event.target.classList.add('active');
+                    document.getElementById(tabId).classList.remove('hidden');
+
+                    if (tabId === 'phase2') {
+                        if (participantsChart) {
+                            participantsChart.destroy();
+                        }
+                        createParticipantsChart();
+                    }
+                }
+            });
+            
+            function createParticipantsChart() {
+                const ctx = document.getElementById('participantsChart').getContext('2d');
+                participantsChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['นักเรียน', 'ครู'],
+                        datasets: [{
+                            label: 'จำนวนผู้มีส่วนร่วม',
+                            data: [3600, 600],
+                            backgroundColor: [
+                                'rgba(90, 138, 137, 0.6)', 
+                                'rgba(184, 138, 118, 0.6)'
+                            ],
+                            borderColor: [
+                                'rgba(90, 138, 137, 1)',
+                                'rgba(184, 138, 118, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.dataset.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.parsed.y !== null) {
+                                            label += new Intl.NumberFormat('th-TH').format(context.parsed.y) + ' คน';
+                                        }
+                                        return label;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return new Intl.NumberFormat('th-TH').format(value);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Gemini API Integration Logic
+            const problemInput = document.getElementById('problem-input');
+            const generateIdeasBtn = document.getElementById('generate-ideas-btn');
+            const ideasOutput = document.getElementById('ideas-output');
+            const ideasList = document.getElementById('ideas-list');
+            const generatePlanBtn = document.getElementById('generate-plan-btn');
+            const planOutput = document.getElementById('plan-output');
+            const planContent = document.getElementById('plan-content');
+            const loadingIndicator = document.getElementById('loading-indicator');
+            const errorMessage = document.getElementById('error-message');
+
+            let selectedIdea = '';
+            let isGenerating = false;
+
+            generateIdeasBtn.addEventListener('click', async () => {
+                if (isGenerating) return;
+                const problem = problemInput.value.trim();
+                if (!problem) return;
+
+                isGenerating = true;
+                showLoading('กำลังสร้างสรรค์ไอเดีย');
+                
+                try {
+                    const prompt = `จากปัญหาทางสังคมในบริบทโรงเรียนภาคอีสานของไทยที่ว่า "${problem}" โปรดแนะนำแนวคิดโครงการนวัตกรรมทางสังคมที่ยั่งยืน 3 ข้อสำหรับนักเรียน โดยให้แต่ละแนวคิดมีชื่อที่น่าสนใจและมีคำอธิบายสั้นๆ เป็นภาษาไทย`;
+                    const ideas = await callGeminiAPI(prompt);
+                    
+                    ideasList.innerHTML = '';
+                    ideas.forEach(idea => {
+                        const ideaCard = document.createElement('div');
+                        ideaCard.className = 'p-4 bg-gray-100 rounded-lg cursor-pointer transition-all duration-200 hover:bg-[#EAE5E1] border-2 border-transparent hover:border-[#B88A76]';
+                        ideaCard.innerHTML = `<h4 class="font-semibold text-[#5A8A89] mb-1">${idea.title}</h4><p class="text-sm">${idea.description}</p>`;
+                        ideaCard.addEventListener('click', () => {
+                            document.querySelectorAll('#ideas-list > div').forEach(card => {
+                                card.classList.remove('border-[#B88A76]');
+                                card.classList.add('border-transparent');
+                            });
+                            ideaCard.classList.remove('border-transparent');
+                            ideaCard.classList.add('border-[#B88A76]');
+                            selectedIdea = `ชื่อโครงการ: ${idea.title}\nรายละเอียด: ${idea.description}`;
+                            generatePlanBtn.classList.remove('hidden');
+                        });
+                        ideasList.appendChild(ideaCard);
+                    });
+
+                    ideasOutput.classList.remove('hidden');
+                    planOutput.classList.add('hidden');
+                    generatePlanBtn.classList.remove('hidden');
+                    errorMessage.classList.add('hidden');
+                } catch (error) {
+                    errorMessage.textContent = 'เกิดข้อผิดพลาด: ไม่สามารถสร้างไอเดียได้ กรุณาลองอีกครั้ง';
+                    errorMessage.classList.remove('hidden');
+                    console.error("API Error:", error);
+                } finally {
+                    hideLoading();
+                    isGenerating = false;
+                }
+            });
+
+            generatePlanBtn.addEventListener('click', async () => {
+                if (isGenerating || !selectedIdea) return;
+                isGenerating = true;
+                showLoading('กำลังร่างแผนการดำเนินงาน');
+
+                try {
+                    const prompt = `จากแนวคิดโครงการนวัตกรรมทางสังคมดังนี้:\n\n"${selectedIdea}"\n\nโปรดร่างแผนการดำเนินงานเบื้องต้นตามกรอบการวิจัยเชิงปฏิบัติการ (PAR) 4 ขั้นตอน (วางแผน, ปฏิบัติ, สังเกต, สะท้อนผล) เพื่อนำไปใช้ในโรงเรียนภาคอีสานของไทย โดยเขียนเป็นข้อๆ อย่างกระชับและเป็นภาษาไทย`;
+                    const plan = await callGeminiAPI(prompt, 'text');
+                    planContent.textContent = plan;
+                    planOutput.classList.remove('hidden');
+                    errorMessage.classList.add('hidden');
+                } catch (error) {
+                    errorMessage.textContent = 'เกิดข้อผิดพลาด: ไม่สามารถสร้างแผนได้ กรุณาลองอีกครั้ง';
+                    errorMessage.classList.remove('hidden');
+                    console.error("API Error:", error);
+                } finally {
+                    hideLoading();
+                    isGenerating = false;
+                }
+            });
+            
+            function showLoading(message) {
+                loadingIndicator.textContent = message;
+                loadingIndicator.classList.remove('hidden');
+                ideasOutput.classList.add('hidden');
+                planOutput.classList.add('hidden');
+                generateIdeasBtn.disabled = true;
+                generatePlanBtn.disabled = true;
+            }
+
+            function hideLoading() {
+                loadingIndicator.classList.add('hidden');
+                generateIdeasBtn.disabled = false;
+                generatePlanBtn.disabled = false;
+            }
+
+            async function callGeminiAPI(prompt, type = 'json') {
+                const chatHistory = [];
+                chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+                
+                let payload;
+                if (type === 'json') {
+                    payload = {
+                        contents: chatHistory,
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        "title": { "type": "STRING" },
+                                        "description": { "type": "STRING" }
+                                    }
+                                }
+                            }
+                        }
+                    };
+                } else {
+                    payload = { contents: chatHistory };
+                }
+
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error('API call failed');
+                }
+
+                const result = await response.json();
+                
+                if (result.candidates && result.candidates.length > 0 && result.candidates[0].content && result.candidates[0].content.parts && result.candidates[0].content.parts.length > 0) {
+                    const text = result.candidates[0].content.parts[0].text;
+                    if (type === 'json') {
+                        return JSON.parse(text);
+                    } else {
+                        return text;
+                    }
+                } else {
+                    throw new Error('Invalid API response structure');
+                }
+            }
+
+            // Gemini TTS Integration Logic
+            let audioPlayer = new Audio();
+            let isReading = false;
+            let currentReadButton = null;
+
+            document.querySelectorAll('.tts-button').forEach(button => {
+                button.addEventListener('click', async () => {
+                    if (isReading) {
+                        stopReading();
+                        if (currentReadButton === button) {
+                            return;
+                        }
+                    }
+
+                    const sectionId = button.id.replace('tts-', '');
+                    const sectionTextElement = document.getElementById(`${sectionId}-text`);
+                    const sectionTitleElement = document.querySelector(`#${sectionId} h1, #${sectionId} h2`);
+                    const ttsIcon = document.getElementById(`tts-icon-${sectionId}`);
+                    const ttsLoader = document.getElementById(`tts-loader-${sectionId}`);
+
+                    const textToRead = `${sectionTitleElement.textContent}. ${sectionTextElement.textContent}`;
+
+                    isReading = true;
+                    currentReadButton = button;
+                    ttsIcon.classList.add('hidden');
+                    ttsLoader.classList.remove('hidden');
+
+                    try {
+                        const audioUrl = await speakText(textToRead);
+                        audioPlayer.src = audioUrl;
+                        audioPlayer.play();
+                    } catch (error) {
+                        console.error('TTS Error:', error);
+                        alert('เกิดข้อผิดพลาดในการสร้างเสียง');
+                        stopReading();
+                    }
+                });
+            });
+
+            audioPlayer.addEventListener('ended', () => {
+                stopReading();
+            });
+
+            function stopReading() {
+                audioPlayer.pause();
+                audioPlayer.currentTime = 0;
+                isReading = false;
+                if (currentReadButton) {
+                    const sectionId = currentReadButton.id.replace('tts-', '');
+                    document.getElementById(`tts-icon-${sectionId}`).classList.remove('hidden');
+                    document.getElementById(`tts-loader-${sectionId}`).classList.add('hidden');
+                    currentReadButton = null;
+                }
+            }
+
+            async function speakText(text) {
+                const payload = {
+                    contents: [{
+                        parts: [{ text: `พูดด้วยเสียงภาษาไทย: ${text}` }]
+                    }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: { voiceName: "Kore" }
+                            }
+                        }
+                    },
+                    model: "gemini-2.5-flash-preview-tts"
+                };
+
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                    const sampleRate = parseInt(mimeType.match(/rate=(\d+)/)[1], 10);
+                    const pcmData = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(pcmData);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    return URL.createObjectURL(wavBlob);
+                } else {
+                    throw new Error('Invalid TTS response');
+                }
+            }
+
+            function base64ToArrayBuffer(base64) {
+                const binaryString = window.atob(base64);
+                const len = binaryString.length;
+                const bytes = new Uint8Array(len);
+                for (let i = 0; i < len; i++) {
+                    bytes[i] = binaryString.charCodeAt(i);
+                }
+                return bytes.buffer;
+            }
+
+            function pcmToWav(pcmData, sampleRate) {
+                const numChannels = 1;
+                const numSamples = pcmData.length;
+                const dataSize = numSamples * 2;
+                const buffer = new ArrayBuffer(44 + dataSize);
+                const view = new DataView(buffer);
+                let offset = 0;
+
+                function writeString(str) {
+                    for (let i = 0; i < str.length; i++) {
+                        view.setUint8(offset++, str.charCodeAt(i));
+                    }
+                }
+
+                function writeUint32(value) {
+                    view.setUint32(offset, value, true);
+                    offset += 4;
+                }
+
+                function writeUint16(value) {
+                    view.setUint16(offset, value, true);
+                    offset += 2;
+                }
+
+                writeString('RIFF');
+                writeUint32(36 + dataSize);
+                writeString('WAVE');
+                writeString('fmt ');
+                writeUint32(16);
+                writeUint16(1);
+                writeUint16(numChannels);
+                writeUint32(sampleRate);
+                writeUint32(sampleRate * numChannels * 2);
+                writeUint16(numChannels * 2);
+                writeUint16(16);
+                writeString('data');
+                writeUint32(dataSize);
+
+                const dataView = new DataView(pcmData.buffer);
+                for (let i = 0; i < numSamples; i++) {
+                    view.setInt16(offset, dataView.getInt16(i * 2, true), true);
+                    offset += 2;
+                }
+
+                return new Blob([view], { type: 'audio/wav' });
+            }
+        });
+    </script>
+
+</body>
+</html>
